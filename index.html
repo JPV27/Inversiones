@@ -50,7 +50,13 @@ function csv(s){const R=s.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean).m
 const ts=s=>{const m=String(s).match(/^(\d\d)\/(\d\d)\/(\d{4}) (.{8})/);return m?`${m[3]}-${m[1]}-${m[2]} ${m[4]}`:String(s).slice(0,19).replace('T',' ')};
 function merge(key,rows){const k=o=>canon(key,o),c={};D[key].forEach(o=>c[k(o)]=(c[k(o)]||0)+1);rows.forEach(o=>{if(c[k(o)]>0)(c[k(o)]--,dup++);else{D[key].push(o);added++}})}
 function orders(d,R,f){const n=R.filter(r=>/^filled$/i.test(r[f])).length;if(iw&&(d=='QFEX'||d=='Vanta'))d+=' 1';D.ord[d]={total:R.length,ok:n}}
-function readCSV(text){text=text.replace(/^UID.*\r?\n/,'');if(text.split('\n')[0].includes(';'))return semi(text);const[h,R]=csv(text),has=x=>h.includes(x),base=s=>s.replace(/(-USD|USDT|USDC)$/,''),op=(d,t,m,side,q,p,fee,pnl)=>[d,ts(t),base(m),/^(b|long)/i.test(side)?1:-1,nm(q),nm(p),nm(fee),nm(pnl),...(iw&&(d=='QFEX'||d=='Vanta')?[1]:[])],ex=iw?[1]:[];
+const C4=['comisiones_usd','funding_usd','diferencia_entre_patas_usd','gastado_usd','comision_qfex_usd','comision_vanta_usd','coste_usd'];
+function cataAlt(text){const[h,R]=csv(text.replace(/^(\uFEFF|ï»¿)/,''));if(!h.includes('gastado_usd')&&!h.includes('abierta'))return false;
+const txt=v=>/[ÃÂ]/.test(v)&&[...v].every(c=>c.charCodeAt(0)<256)?new TextDecoder().decode(Uint8Array.from(v,c=>c.charCodeAt(0))):v,
+dec=v=>v===''||/,\d{4}$/.test(v)?v:(Number(v.replace(/,/g,''))/1e4).toFixed(4).replace('.',',');
+const O=R.map(r=>Object.fromEntries(h.filter(Boolean).map(k=>[k,C4.includes(k)?dec(r[k]??''):txt(r[k]??'').replace(/^(\d{4}-\d\d-\d\d )(\d:)/,'$10$2')])));
+if(h.includes('gastado_usd'))union({cvd:O.filter(r=>/^\d{4}-/.test(r.dia))});else{const k=o=>o.abierta+'|'+o.activo,have=new Set(D.cvo.map(k));O.forEach(o=>{if(have.has(k(o)))dup++;else{D.cvo.push(o);added++}})}return true}
+function readCSV(text){text=text.replace(/^UID.*\r?\n/,'');if(text.split('\n')[0].includes(';'))return semi(text);if(cataAlt(text))return;const[h,R]=csv(text),has=x=>h.includes(x),base=s=>s.replace(/(-USD|USDT|USDC)$/,''),op=(d,t,m,side,q,p,fee,pnl)=>[d,ts(t),base(m),/^(b|long)/i.test(side)?1:-1,nm(q),nm(p),nm(fee),nm(pnl),...(iw&&(d=='QFEX'||d=='Vanta')?[1]:[])],ex=iw?[1]:[];
 if(extra(h,R));
 else if(has('Balance Unit')||has('Before Balance')||has('Position Create Time'))readOKX(h,R);
 else if(has('Trading Volume Unit')||has('Avg. Filled Price'))return'skip';
